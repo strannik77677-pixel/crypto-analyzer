@@ -22,7 +22,7 @@ jobs:
     timeout-minutes: 30
     environment:
       name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
+      url: ${{ steps.deploy1.outputs.page_url || steps.deploy2.outputs.page_url }}
     env:
       BINANCE_SPOT_URL: https://data-api.binance.vision   # api.binance.com блокирует серверы в США
       PYTHONIOENCODING: utf-8
@@ -79,6 +79,15 @@ jobs:
         with:
           path: site
 
-      - id: deploy
+      # GitHub иногда не успевает зарегистрировать артефакт: одна повторная попытка через 30 секунд
+      - id: deploy1
         if: always()
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+
+      - if: always() && steps.deploy1.outcome == 'failure'
+        run: sleep 30
+
+      - id: deploy2
+        if: always() && steps.deploy1.outcome == 'failure'
         uses: actions/deploy-pages@v4
