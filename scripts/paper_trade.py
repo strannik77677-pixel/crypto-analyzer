@@ -15,7 +15,7 @@ PAPER = ROOT / "paper"
 
 def main():
     now = datetime.now(timezone.utc)
-    start_ms = int(pd.Timestamp("2025-06-01", tz="UTC").value // 1_000_000)  # хватает для EMA50; докачка инкрементальная
+    start_ms = int(pd.Timestamp("2025-01-01", tz="UTC").value // 1_000_000)  # год+ истории: EMA200 и годовые метрики радара; докачка инкрементальная
     dailies, prices = {}, {}
     for s in trader.SYMBOLS:
         k = exchanges.fetch_klines(s, start_ms)
