@@ -40,6 +40,7 @@ jobs:
         run: python -m pytest -q
 
       - name: Paper trading step
+        id: paper
         run: |
           mkdir -p paper
           echo "===== $(date -u '+%Y-%m-%d %H:%M:%S') (cloud) / $(date -u '+%Y-%m-%d %H:%M') UTC =====" >> paper/run.log
@@ -57,6 +58,35 @@ jobs:
           cp dashboard.html site/index.html
           cp -r reports site/ 2>/dev/null || true
           cp HYPOTHESES.md README.md site/
+
+      - name: Checkout data archive
+        if: always()
+        uses: actions/checkout@v4
+        with:
+          ref: data
+          path: store
+
+      - name: Collect derivatives snapshot
+        if: always()
+        continue-on-error: true
+        run: python scripts/collect_derivs.py store
+
+      - name: Telegram notifications
+        if: always()
+        continue-on-error: true
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python scripts/notify.py store "${{ steps.paper.outcome }}"
+
+      - name: Save data archive
+        if: always()
+        working-directory: store
+        run: |
+          git config user.name "paper-trading-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet || { git commit -q -m "data: $(date -u '+%Y-%m-%d %H:00')"; git push -q; }
 
       - name: Save paper state
         if: always()
