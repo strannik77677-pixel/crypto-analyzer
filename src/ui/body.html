@@ -1,0 +1,56 @@
+<div class="wrap">
+<header class="top">
+  <div class="brand">
+    <div class="logo"><svg class="i"><use href="#i-logo"/></svg></div>
+    <div><h1>Анализатор крипты</h1><div class="tag">Paper trading стратегии B · 9 монет · тренд-фильтр EMA50 · виртуальные деньги</div></div>
+  </div>
+  <div class="live-chip"><span class="pulse" id="pulse"></span><span id="chip">Обновлено {updated} UTC</span></div>
+</header>
+
+<nav aria-label="Разделы">
+  <a href="#overview"><svg class="i"><use href="#i-overview"/></svg>Обзор</a>
+  <a href="#radar"><svg class="i"><use href="#i-radar"/></svg>Радар<span class="long"> рынка</span></a>
+  <a href="#research"><svg class="i"><use href="#i-flask"/></svg>Исследования</a>
+</nav>
+
+<section id="overview" class="grid">
+  <div class="grid g-hero">
+    <div class="card hero" id="hero"></div>
+    <div class="card gauge-wrap" id="gauge"></div>
+  </div>
+  <div class="grid g4" id="kpis"></div>
+  <div class="grid g2">
+    <div class="card"><div class="card-h"><span class="ico"><svg class="i"><use href="#i-wallet"/></svg></span><h2>Капитал paper trading</h2></div>
+      <div class="chart" id="eq" data-label="Капитал paper trading" data-empty="График появится через 2 дня работы."></div>
+      <div class="note"><svg class="i"><use href="#i-scale"/></svg>Если линии разойдутся больше чем на 2%, это повод искать ошибку исполнения или в модели.</div></div>
+    <div class="card"><div class="card-h"><span class="ico"><svg class="i"><use href="#i-pulse"/></svg></span><h2>Сигналы стратегии</h2><span class="right">от EMA50 · сейчас</span></div>
+      <div id="signals"></div></div>
+  </div>
+  <div class="grid g2">
+    <div class="card"><div class="card-h"><span class="ico"><svg class="i"><use href="#i-zap"/></svg></span><h2>Внутри дня</h2><span class="right" id="live-time"></span></div><div id="live"></div></div>
+    <div class="card"><div class="card-h"><span class="ico"><svg class="i"><use href="#i-receipt"/></svg></span><h2>Последние сделки</h2></div><div id="trades"></div></div>
+  </div>
+  <div class="card" id="status"></div>
+</section>
+
+<section id="radar" class="grid" hidden>
+  <div class="grid g2">
+    <div class="card"><div class="card-h"><span class="ico"><svg class="i"><use href="#i-radar"/></svg></span><h2>Режим рынка</h2></div><div id="regime-full"></div></div>
+    <div class="card"><div class="card-h"><span class="ico"><svg class="i"><use href="#i-chart"/></svg></span><h2>BTC за год</h2></div><div class="chart" id="btc" data-label="Цена BTC и скользящие средние"></div></div>
+  </div>
+  <div class="card"><div class="card-h"><span class="ico"><svg class="i"><use href="#i-layers"/></svg></span><h2>Ширина рынка: доля монет выше EMA50</h2></div><div class="chart" id="breadth" data-label="Ширина рынка"></div></div>
+  <div class="card"><div class="card-h"><span class="ico"><svg class="i"><use href="#i-trend-up"/></svg></span><h2>Монеты</h2><span class="right">нажми на заголовок, чтобы отсортировать</span></div><div id="coins"></div></div>
+  <div class="card"><div class="card-h"><span class="ico"><svg class="i"><use href="#i-flame"/></svg></span><h2>Деривативы</h2><span class="right" id="deriv-src"></span></div><div id="deriv"></div></div>
+</section>
+
+<section id="research" class="grid" hidden>
+  <div class="card"><div class="card-h"><span class="ico"><svg class="i"><use href="#i-shield"/></svg></span><h2>Стратегия B в 2026 (бэктест)</h2></div>
+    <div class="chart" id="ctx" data-label="Стратегия B против рынка в 2026"></div>
+    <div class="note"><svg class="i"><use href="#i-alert"/></svg>2026 — медвежий год, на нём правило прошло финальный тест. В бычьем 2024–2025 оно отставало от рынка почти втрое: это страховка, а не источник прибыли.</div></div>
+  <div class="card"><div class="card-h"><span class="ico"><svg class="i"><use href="#i-book"/></svg></span><h2>Журнал гипотез</h2><span class="right" id="hyp-sum"></span></div>
+    <div class="score" id="score"></div><div id="hyps"></div>
+    <div class="note"><svg class="i"><use href="#i-check"/></svg>Критерий каждой гипотезы записан до запуска. Провалы не удаляются: они так же ценны, как успехи.</div></div>
+</section>
+
+<footer><svg class="i"><use href="#i-alert"/></svg>Это исследовательский проект, а не финансовая рекомендация. Бэктест и paper trading не гарантируют будущей доходности.</footer>
+</div>
