@@ -44,7 +44,7 @@ def hypotheses() -> list[dict]:
         st = re.search(r"^\*\*Статус[^\n]*", sec, re.M)
         s = re.sub(r"\*\*|Статус\s*H\d+\s*:?", "", st.group(0)).strip(" :") if st else "в работе"
         s = s.split(". ")[0]
-        kind = "open" if not st else ("pass" if re.search(r"прош[её]л", s) and "нет" not in s.split(",")[0] else "fail")
+        kind = "open" if not st else ("pass" if re.search(r"прош[её]л", s) and not re.search(r"\bнет\b", s.split(",")[0]) else "fail")
         rid = title.split(" ")[0]
         out.append({"id": rid, "title": title.split("—", 1)[-1].strip(), "status": s.strip(" ."), "kind": kind})
     return out
@@ -118,6 +118,11 @@ def collect() -> dict:
         "trades": trades.tail(20).iloc[::-1].to_dict(orient="records") if len(trades) else [],
         "hyps": hypotheses(),
         "data_lag_h": max(0.0, max(lags)),
+        "hist": {s[:-4]: {"close": _series(d["close"].iloc[-365:], 6),
+                          "ema50": _series(radar._ema(d["close"], 50).iloc[-365:], 6),
+                          "ema200": _series(radar._ema(d["close"], 200).iloc[-365:], 6)} for s, d in dailies.items()},
+        "h010": json.loads((ROOT / "reports" / "H010_summary.json").read_text(encoding="utf-8"))
+                if (ROOT / "reports" / "H010_summary.json").exists() else None,
     }
 
 

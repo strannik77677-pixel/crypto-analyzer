@@ -110,7 +110,7 @@ function renderOverview() {
   lineChart($('#eq'), [{name: 'Paper trading', data: D.equity.paper || [], color: '--accent', area: true}, {name: 'Бэктест', data: D.equity.bt || [], color: '--neutral', dash: true}], {unit: ' USDT'});
   $('#signals').innerHTML = D.coins.slice().sort((a, b) => b.dist50 - a.dist50).map(c => {
     const w = Math.min(50, Math.abs(c.dist50) / .3 * 50);
-    return `<div class="sig">${coin(c.coin)}
+    return `<div class="sig clickable" data-coin="${esc(c.coin)}" tabindex="0" role="button" aria-label="Подробнее: ${esc(c.coin)}">${coin(c.coin)}
       <div class="track"><span class="mid"></span><b style="left:${c.dist50 >= 0 ? 50 : 50 - w}%;width:${w}%;background:${css(c.in ? '--good' : '--neutral')}"></b></div>
       <span class="num" style="text-align:right"><span class="${tone(c.dist50)}">${fmtP(c.dist50)}</span><br><span class="c-muted" style="font-size:11.5px">${fmtP(c.live_dist)}</span></span>
       <span class="badge ${c.in ? 't-good' : 't-neutral'}">${ic(c.in ? 'check' : 'dot')}${c.in ? 'в рынке' : 'кэш'}</span></div>`; }).join('');
@@ -145,7 +145,7 @@ function renderRadar() {
   lineChart($('#breadth'), [{name: 'Монет выше EMA50', data: D.breadth, color: '--accent', area: true}], {yfmt: v => fmtN(v, 0) + '%', unit: '%', ymin: 0, ymax: 100});
   const cols = [['coin', 'Монета'], ['spark', '90 дней'], ['close', 'Цена'], ['ret7', '7 дн'], ['ret28', '28 дн'], ['rank28', 'Сила'], ['dist50', 'От EMA50'], ['live_dist', 'Сейчас'], ['to_signal', 'До сигнала'], ['vol30', 'Вол-ть'], ['dd_1y', 'От max года']];
   const rows = D.coins.slice().sort((a, b) => (sortAsc ? 1 : -1) * ((a[sortKey] > b[sortKey]) - (a[sortKey] < b[sortKey])));
-  $('#coins').innerHTML = `<div class="scroll"><table><thead><tr>${cols.map(([k, n]) => k == 'spark' ? `<th>${n}</th>` : `<th data-k="${k}" tabindex="0" ${k == sortKey ? `aria-sort="${sortAsc ? 'ascending' : 'descending'}"` : ''}>${n}</th>`).join('')}</tr></thead><tbody>${rows.map(c => `<tr>
+  $('#coins').innerHTML = `<div class="scroll"><table><thead><tr>${cols.map(([k, n]) => k == 'spark' ? `<th>${n}</th>` : `<th data-k="${k}" tabindex="0" ${k == sortKey ? `aria-sort="${sortAsc ? 'ascending' : 'descending'}"` : ''}>${n}</th>`).join('')}</tr></thead><tbody>${rows.map(c => `<tr class="clickable" data-coin="${esc(c.coin)}" tabindex="0">
      <td>${coin(c.coin)}</td><td>${spark(c.spark, c.spark_ema, c.in)}</td><td class="num">${fmtPrice(c.close)}</td>
      <td class="num ${tone(c.ret7)}">${fmtP(c.ret7)}</td><td class="num ${tone(c.ret28)}">${fmtP(c.ret28)}</td><td class="num">${c.rank28}</td>
      <td class="num ${tone(c.dist50)}">${fmtP(c.dist50)}</td><td class="num ${tone(c.live_dist)}">${fmtP(c.live_dist)}</td>
@@ -163,6 +163,7 @@ function renderRadar() {
 
 /* ---------- исследования ---------- */
 function renderResearch() {
+  renderH010();
   lineChart($('#ctx'), [{name: 'Стратегия B', data: D.ctx.b, color: '--accent', area: true}, {name: 'Равные веса, всегда в рынке', data: D.ctx.base, color: '--neutral', dash: true}], {pct: true});
   const lab = {pass: ['t-good', 'check', 'прошла'], fail: ['t-bad', 'x', 'закрыта'], open: ['t-warn', 'clock', 'в работе']};
   $('#score').innerHTML = D.hyps.map(h => `<i class="${lab[h.kind][0]}" title="${esc(h.id)}: ${lab[h.kind][2]}">${ic(lab[h.kind][1])}</i>`).join('');
@@ -171,6 +172,64 @@ function renderResearch() {
   const n = D.hyps.length, p = D.hyps.filter(h => h.kind == 'pass').length;
   $('#hyp-sum').textContent = `${n} проверено · ${p} прошла`;
 }
+
+/* ---------- H010 ---------- */
+function renderH010() {
+  const h = D.h010, el = $('#h010');
+  if (!h) { el.innerHTML = `<div class="card-h"><span class="ico">${ic('globe')}</span><h2>H010: стратегия B на новых монетах</h2></div><div class="empty">${ic('clock')}Проверка ещё не запускалась.</div>`; return; }
+  const b = h.full.strategy_B, e = h.full.equal_weight;
+  const col = (title, icon, x) => `<div class="col"><h3>${ic(icon)}${title}</h3>
+    <div class="row"><span class="k">Доходность</span><span class="num ${tone(x.total)}">${fmtP(x.total, 0)}</span></div>
+    <div class="row"><span class="k">Макс. просадка</span><span class="num c-bad">${fmtP(x.max_dd, 0)}</span></div>
+    <div class="row"><span class="k">Calmar</span><span class="num">${fmtN(x.calmar, 2)}</span></div>
+    <div class="row"><span class="k">В рынке</span><span class="num">${fmtP(x.avg_exposure, 0, false)}</span></div></div>`;
+  const mx = Math.max(...h.by_year.flatMap(y => [Math.abs(y.equal_weight_total), Math.abs(y.strategy_B_total)]), .01);
+  const bar = v => { const w = Math.min(50, Math.abs(v) / mx * 50); return `<div class="bar"><span class="track mid" style="position:absolute;left:50%;width:1px;height:100%;background:var(--line-2)"></span><b style="left:${v >= 0 ? 50 : 50 - w}%;width:${w}%;background:${css(v >= 0 ? '--good' : '--bad')}"></b></div>`; };
+  const ex = Object.keys(h.excluded || {});
+  el.innerHTML = `<div class="card-h"><span class="ico">${ic('globe')}</span><h2>H010: стратегия B на ${h.coins} новых монетах, 2021–2026</h2>
+      <span class="right"><span class="badge ${h.pass ? 't-good' : 't-bad'}">${ic(h.pass ? 'check' : 'x')}${h.pass ? 'прошла' : 'не прошла'}</span></span></div>
+    <div class="cmp">${col('Стратегия B', 'shield', b)}${col('Равные веса, всегда в рынке', 'layers', e)}</div>
+    <div class="legend"><span><i style="background:${css('--muted')}"></i>Доходность по годам: слева — B, справа — равные веса</span></div>
+    <div class="bars">${h.by_year.map(y => `<div class="yr"><span class="num c-muted">${y.year}</span>
+      <span title="B: ${fmtP(y.strategy_B_total, 0)}">${bar(y.strategy_B_total)}</span><span title="Равные веса: ${fmtP(y.equal_weight_total, 0)}">${bar(y.equal_weight_total)}</span></div>`).join('')}</div>
+    <div class="note">${ic('alert')}Фильтр снизил просадку отдельной монеты у ${fmtP(h.share_coins_dd_lower, 0, false)} монет.
+      ${ex.length ? `Исключены ${ex.length} монет без непрерывной истории на Binance (${esc(ex.join(', '))}): это часть ошибки выжившего.` : ''}</div>`;
+}
+
+/* ---------- карточка монеты ---------- */
+const dlg = $('#coin-dlg');
+function openCoin(t) {
+  const c = D.coins.find(x => x.coin === t), h = D.hist[t]; if (!c || !h) return;
+  $('#coin-title').innerHTML = `${avatar(t)}<span>${esc(t)}<div class="tag" style="font:400 12.5px var(--font)">${c.in ? 'в портфеле стратегии B' : 'в кэше: закрытие ниже EMA50'}</div></span>`;
+  const st = (l, v, cls = '') => `<div class="stat"><div class="l">${l}</div><div class="v ${cls}">${v}</div></div>`;
+  $('#coin-body').innerHTML = `<div class="stat-grid">
+      ${st('Цена', fmtPrice(c.close))}${st('От EMA50', fmtP(c.dist50), tone(c.dist50))}${st('7 дней', fmtP(c.ret7), tone(c.ret7))}${st('28 дней', fmtP(c.ret28), tone(c.ret28))}
+      ${st('Волатильность 30д', fmtP(c.vol30, 0, false))}${st('От max года', fmtP(c.dd_1y, 0), tone(c.dd_1y))}${st('Сила (из 9)', c.rank28)}${st('До сигнала', c.in ? 'в рынке' : '+' + fmtN(c.to_signal * 100, 1) + '%', c.in ? 'c-good' : '')}</div>
+    <div class="chart" id="coin-chart" data-label="Цена ${esc(t)} за год"></div>
+    ${D.deriv && D.deriv.rows[t] ? `<div class="row"><span class="k">${ic('flame')}Funding, годовых (${esc(D.deriv.source)})</span><span class="num">${fmtP(D.deriv.rows[t].funding_ann, 1)}</span></div>` : ''}
+    <div class="note">${ic('dot')}Монета входит в портфель, когда дневное закрытие выше EMA50; веса меняются раз в 7 дней.</div>`;
+  if (typeof dlg.showModal === 'function') dlg.showModal(); else dlg.setAttribute('open', '');
+  lineChart($('#coin-chart'), [{name: t, data: h.close, color: '--ink', width: 1.6}, {name: 'EMA50', data: h.ema50, color: '--accent'}, {name: 'EMA200', data: h.ema200, color: '--warn', dash: true}], {yfmt: fmtPrice, height: 260});
+}
+document.addEventListener('click', e => { const el = e.target.closest('[data-coin]'); if (el) openCoin(el.dataset.coin); });
+document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-coin]')) { e.preventDefault(); openCoin(e.target.dataset.coin); } });
+$('#coin-close').addEventListener('click', () => dlg.close());
+dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
+
+/* ---------- тема ---------- */
+const THEMES = [['auto', 'Авто', 'auto'], ['light', 'Светлая', 'sun'], ['dark', 'Тёмная', 'moon']];
+function applyTheme(mode) {
+  if (mode === 'auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', mode);
+  const t = THEMES.find(x => x[0] === mode) || THEMES[0];
+  $('#theme-btn').innerHTML = `${ic(t[2])}<span>${t[1]}</span>`;
+}
+let theme = 'auto'; try { theme = localStorage.getItem('theme') || 'auto'; } catch (e) {}
+if (!document.documentElement.hasAttribute('data-theme')) applyTheme(theme); else applyTheme(document.documentElement.getAttribute('data-theme'));
+$('#theme-btn').addEventListener('click', () => {
+  const cur = document.documentElement.getAttribute('data-theme') || 'auto';
+  const next = THEMES[(THEMES.findIndex(x => x[0] === cur) + 1) % THEMES.length][0];
+  applyTheme(next); try { localStorage.setItem('theme', next); } catch (e) {}
+});
 
 /* ---------- вкладки ---------- */
 const TABS = ['overview', 'radar', 'research'];

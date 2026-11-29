@@ -4,7 +4,10 @@
     <div class="logo"><svg class="i"><use href="#i-logo"/></svg></div>
     <div><h1>Анализатор крипты</h1><div class="tag">Paper trading стратегии B · 9 монет · тренд-фильтр EMA50 · виртуальные деньги</div></div>
   </div>
-  <div class="live-chip"><span class="pulse" id="pulse"></span><span id="chip">Обновлено {updated} UTC</span></div>
+  <div class="top-actions">
+    <div class="live-chip"><span class="pulse" id="pulse"></span><span id="chip">Обновлено {updated} UTC</span></div>
+    <button class="icon-btn" id="theme-btn" type="button" aria-label="Тема оформления"><svg class="i"><use href="#i-sun"/></svg><span id="theme-label">Авто</span></button>
+  </div>
 </header>
 
 <nav aria-label="Разделы">
@@ -47,10 +50,17 @@
   <div class="card"><div class="card-h"><span class="ico"><svg class="i"><use href="#i-shield"/></svg></span><h2>Стратегия B в 2026 (бэктест)</h2></div>
     <div class="chart" id="ctx" data-label="Стратегия B против рынка в 2026"></div>
     <div class="note"><svg class="i"><use href="#i-alert"/></svg>2026 — медвежий год, на нём правило прошло финальный тест. В бычьем 2024–2025 оно отставало от рынка почти втрое: это страховка, а не источник прибыли.</div></div>
+  <div class="card" id="h010"></div>
   <div class="card"><div class="card-h"><span class="ico"><svg class="i"><use href="#i-book"/></svg></span><h2>Журнал гипотез</h2><span class="right" id="hyp-sum"></span></div>
     <div class="score" id="score"></div><div id="hyps"></div>
     <div class="note"><svg class="i"><use href="#i-check"/></svg>Критерий каждой гипотезы записан до запуска. Провалы не удаляются: они так же ценны, как успехи.</div></div>
 </section>
+
+<dialog id="coin-dlg" aria-labelledby="coin-title">
+  <div class="dlg-h"><div id="coin-title" class="dlg-title"></div>
+    <button class="icon-btn" type="button" id="coin-close" aria-label="Закрыть"><svg class="i"><use href="#i-x"/></svg></button></div>
+  <div id="coin-body"></div>
+</dialog>
 
 <footer><svg class="i"><use href="#i-alert"/></svg>Это исследовательский проект, а не финансовая рекомендация. Бэктест и paper trading не гарантируют будущей доходности.</footer>
 </div>

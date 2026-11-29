@@ -166,3 +166,38 @@ footer{color:var(--muted);font-size:12px;margin-top:22px;display:flex;gap:8px;al
   .gauge{max-width:200px}.gauge-v{font-size:28px;margin-top:-46px}
   .card{padding:14px}.hero{padding:16px}
 }
+
+/* действия в шапке, переключатель темы */
+.top-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.icon-btn{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:99px;border:1px solid var(--line);
+  background:var(--glass);color:var(--ink-2);font:500 12.5px var(--font);cursor:pointer;backdrop-filter:blur(8px)}
+.icon-btn:hover{color:var(--ink);border-color:var(--line-2)}
+.icon-btn svg.i{width:16px;height:16px}
+
+/* кликабельные монеты */
+.clickable{cursor:pointer}
+.clickable:hover .coin{color:var(--accent)}
+tr.clickable td:last-child::after,.sig.clickable::after{content:none}
+
+/* карточка монеты */
+dialog{border:1px solid var(--line-2);border-radius:20px;background:var(--surface);color:var(--ink);padding:0;
+  width:min(720px,calc(100vw - 24px));max-height:calc(100dvh - 24px);box-shadow:0 30px 80px -20px rgb(0 0 0 / .5)}
+dialog::backdrop{background:rgb(5 9 18 / .55);backdrop-filter:blur(4px)}
+.dlg-h{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 18px;border-bottom:1px solid var(--line);
+  position:sticky;top:0;background:var(--surface);z-index:2}
+.dlg-title{display:flex;align-items:center;gap:12px;font:600 20px var(--display)}
+.dlg-title .av{width:36px;height:36px;font-size:12px}
+#coin-body{padding:16px 18px 20px;overflow:auto}
+.stat-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}
+@media (max-width:560px){.stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.stat{background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.stat .l{font-size:11.5px;color:var(--muted)}.stat .v{font:600 17px var(--mono);letter-spacing:-.02em}
+
+/* блок H010 */
+.cmp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:4px 0 12px}
+.cmp .col{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--surface-2)}
+.cmp .col h3{margin:0 0 8px;font:600 13px var(--font);display:flex;align-items:center;gap:8px}
+.bars{display:grid;gap:6px}
+.yr{display:grid;grid-template-columns:44px 1fr 1fr;gap:8px;align-items:center;font-size:12.5px}
+.yr .bar{height:8px;border-radius:4px;position:relative;background:var(--neutral-bg)}
+.yr .bar b{position:absolute;top:0;height:100%;border-radius:4px}
