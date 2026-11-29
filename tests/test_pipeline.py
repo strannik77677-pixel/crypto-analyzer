@@ -137,3 +137,31 @@ def test_paper_step_idempotent_and_weights():
     assert trades2 == [] and row2 == {}  # повторный запуск в тот же день ничего не делает
     st3, trades3, _ = trader.step(st, dailies, prices, datetime(2025, 3, 23, 0, 10, tzinfo=timezone.utc))
     assert trades3 == []  # до следующего ребаланса 7 дней
+
+
+def _bars(prices_hl):
+    t = pd.date_range("2025-01-01", periods=len(prices_hl), freq="1h", tz="UTC")
+    o = [x[0] for x in prices_hl]; h = [x[1] for x in prices_hl]; l = [x[2] for x in prices_hl]
+    return pd.DataFrame({"open": o, "high": h, "low": l, "close": o, "volume": 1.0,
+                         "setup": [True] * len(t), "exit_flag": [0.0] * len(t), "atr4": [1.0] * len(t)}, index=t)
+
+
+def test_three_screens_entry_stop_and_costs():
+    from src.strategies.three_screens import simulate, Params
+    p = Params(cost_side=0.0)
+    # час 0: high 101; час 1: пробой 101 -> вход 101, стоп 99; час 2: low 98.5 -> стоп по 99
+    x = _bars([(100, 101, 99.5), (100.5, 102, 100.2), (100, 100.5, 98.5)])
+    x["setup"] = [True, False, False]
+    tr = simulate(x, "T", p)
+    assert len(tr) == 1 and tr[0]["entry"] == 101 and tr[0]["exit"] == 99 and np.isclose(tr[0]["R"], -1.0)
+
+
+def test_three_screens_gap_and_macd_exit():
+    from src.strategies.three_screens import simulate, Params
+    p = Params(cost_side=0.0)
+    x = _bars([(100, 101, 99.5), (102, 103, 101.5), (104, 105, 103), (106, 107, 105)])
+    x["setup"] = [True, False, False, False]
+    x["exit_flag"] = [0, 0, 1.0, 0]          # флаг по закрытию часа 2 -> выход на открытии часа 3
+    tr = simulate(x, "T", p)
+    assert tr[0]["entry"] == 102              # открылся выше buy-stop -> вход по open
+    assert tr[0]["exit"] == 106 and tr[0]["reason"] == "macd_exit"
