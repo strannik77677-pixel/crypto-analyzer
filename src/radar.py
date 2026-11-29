@@ -46,9 +46,9 @@ def regime(dailies: dict, table: pd.DataFrame) -> dict:
     breadth = float(table["in"].mean())
     above200 = None if np.isnan(e200) else bool(last > e200)
     if last > e50 and above200 and breadth >= 0.6:
-        name, tone, text = "Бычий хер", "good", "BTC выше EMA50 и EMA200, большинство монет в восходящем тренде."
+        name, tone, text = "Бычий", "good", "BTC выше EMA50 и EMA200, большинство монет в восходящем тренде."
     elif last < e50 and above200 is False and breadth <= 0.4:
-        name, tone, text = "Медвежий хер", "bad", "BTC ниже EMA50 и EMA200, большинство монет в нисходящем тренде."
+        name, tone, text = "Медвежий", "bad", "BTC ниже EMA50 и EMA200, большинство монет в нисходящем тренде."
     else:
         name, tone, text = "Переходный", "warn", "Сигналы смешанные: тренды по BTC и по рынку не совпадают."
     vol_btc = float(table.loc[table.symbol == "BTCUSDT", "vol30"].iat[0])

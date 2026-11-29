@@ -94,7 +94,7 @@ jobs:
           git config user.name "paper-trading-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           # коммитим только когда изменился портфель (раз в сутки), чтобы не плодить ежечасные коммиты
-          git add paper/state.json paper/equity.csv
+          git add paper/state.json paper/equity.csv paper_wide/ 2>/dev/null || git add paper/state.json paper/equity.csv
           [ -f paper/trades.csv ] && git add paper/trades.csv
           if git diff --cached --quiet; then
             echo "Портфель не менялся, коммит не нужен"

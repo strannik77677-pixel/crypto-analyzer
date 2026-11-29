@@ -7,7 +7,7 @@ const fmtP = (x, d = 1, sign = true) => x == null || isNaN(x) ? '—' : (sign &&
 const fmtPrice = x => x >= 1000 ? fmtN(x, 0) : x >= 1 ? fmtN(x, 2) : fmtN(x, 4);
 const tone = x => x > 0 ? 'c-good' : x < 0 ? 'c-bad' : 'c-muted';
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
-const REG = {good: ['trend-up', 'c-good'], bad: ['trend-down', 'c-bad'], warn: ['swap', 'c-warn']};
+const REG = {good: ['bull', 'c-good'], bad: ['bear', 'c-bad'], warn: ['swap', 'c-warn']};
 
 /* аватар монеты: цвет из тикера, без логотипов бирж и проектов */
 function avatar(t) {
@@ -89,6 +89,7 @@ function gauge(frac, toneName) {
 
 /* ---------- обзор ---------- */
 function renderOverview() {
+  renderWide();
   const k = D.kpi, r = D.run, g = D.regime, [rico, rcol] = REG[g.tone];
   $('#hero').innerHTML = `<div class="eyebrow">Режим рынка</div>
     <div class="regime-name ${rcol}">${ic(rico)}${esc(g.name)}</div><p>${esc(g.text)}</p>
@@ -128,6 +129,17 @@ function renderOverview() {
     <div class="tag">Последний запуск: ${esc(r.when || '—')} · ${esc((r.text || '').split('\n')[0])}</div></div>
     <span class="badge t-neutral" style="margin-left:auto">${ic('database')}данные: ${D.data_lag_h < 30 ? 'свежие' : 'устарели'}</span></div>`;
   $('#pulse').style.background = css(st[1] === 't-good' ? '--good' : st[1] === 't-bad' ? '--bad' : '--warn');
+}
+
+function renderWide() {
+  const w = D.wide, el = $('#wide');
+  if (!w) { el.innerHTML = `<div class="card-h"><span class="ico">${ic('globe')}</span><h2>Портфель B-43</h2></div><div class="empty">${ic('clock')}Запустится при следующем облачном прогоне.</div>`; return; }
+  const st = (l, v, cls = '') => `<div class="stat"><div class="l">${l}</div><div class="v ${cls}">${v}</div></div>`;
+  el.innerHTML = `<div class="card-h"><span class="ico">${ic('globe')}</span><h2>Портфель B-43 · то же правило на 43 монетах</h2><span class="right">с ${esc(w.start)}</span></div>
+    <div class="wide-top">${st('Капитал', fmtN(w.value, 0) + ' <span class="c-muted" style="font-size:12px">USDT</span>')}${st('С начала', fmtP(w.chg, 2), tone(w.chg))}
+      ${st('В рынке', `${w.in} / ${w.n}`)}${st('Следующий ребаланс', esc(w.next_reb))}</div>
+    <div class="chips">${w.coins.map(c => `<span class="chip ${c.in ? 'in' : ''}" title="${esc(c.coin)}: ${fmtP(c.dist50)} от EMA50"><span class="d" style="background:${css(c.in ? '--good' : '--neutral')}"></span>${esc(c.coin)} <span class="p">${fmtP(c.dist50, 0)}</span></span>`).join('')}</div>
+    <div class="note">${ic('dot')}Второй независимый paper-портфель для проверки H010 вживую. Исходный портфель B-9 не меняется.</div>`;
 }
 
 /* ---------- радар ---------- */

@@ -109,3 +109,17 @@ def fetch_open_interest(symbol: str, start_ms: int) -> pd.DataFrame:
         df["fetched_at"] = pd.Timestamp.now(tz="UTC")
         storage.append("oi_1h", symbol, df)
     return storage.load("oi_1h", symbol)
+
+
+def fetch_daily(symbol: str, limit: int = 400) -> pd.DataFrame:
+    """Дневные свечи Binance spot (без сохранения): индекс — время открытия дня UTC. Последняя (текущая) свеча не закрыта."""
+    data = _get(f"{SPOT_URL}/api/v3/klines", {"symbol": symbol, "interval": "1d", "limit": limit})
+    df = pd.DataFrame(data).iloc[:, :6]
+    df.columns = ["event_time", "open", "high", "low", "close", "volume"]
+    df["event_time"] = pd.to_datetime(df["event_time"], unit="ms", utc=True)
+    return df.set_index("event_time").astype(float)
+
+
+def all_prices() -> dict[str, float]:
+    """Текущие цены всех пар одним запросом."""
+    return {x["symbol"]: float(x["price"]) for x in _get(f"{SPOT_URL}/api/v3/ticker/price", {})}

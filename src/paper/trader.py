@@ -11,6 +11,10 @@ import numpy as np
 import pandas as pd
 
 SYMBOLS = ["BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT", "XRPUSDT", "ADAUSDT", "LINKUSDT", "AVAXUSDT", "DOGEUSDT"]
+# Широкая вселенная (портфель B-43): исходные 9 + 34 монеты из H010 (непрерывная история на Binance с 2021)
+WIDE_EXTRA = ("LTC BCH DOT XLM TRX XTZ THETA VET UNI ATOM NEO AAVE IOTA SNX FIL ALGO YFI SUSHI COMP DASH ZEC EGLD KSM "
+              "UMA ONT ZIL NEAR QTUM BAT HBAR RUNE ENJ CHZ MANA").split()
+WIDE = SYMBOLS + [c + "USDT" for c in WIDE_EXTRA]
 EMA_N, REBAL_D = 50, 7
 COST_SIDE = 0.0015
 START_CAPITAL = 10_000.0
@@ -26,24 +30,24 @@ def signals(dailies: dict[str, pd.DataFrame]) -> dict[str, bool]:
 
 
 def target_weights(sig: dict[str, bool]) -> dict[str, float]:
-    n = len(SYMBOLS)
-    return {s: (1 / n if sig[s] else 0.0) for s in SYMBOLS}
+    n = len(sig)
+    return {s: (1 / n if v else 0.0) for s, v in sig.items()}
 
 
-def new_state(today: str) -> dict:
+def new_state(today: str, symbols: list[str] = SYMBOLS) -> dict:
     return {"start": today, "last_run": None, "last_rebalance": None, "cash": START_CAPITAL,
-            "units": {s: 0.0 for s in SYMBOLS}}
+            "units": {s: 0.0 for s in symbols}}
 
 
 def portfolio_value(state: dict, prices: dict[str, float]) -> float:
-    return state["cash"] + sum(state["units"][s] * prices[s] for s in SYMBOLS)
+    return state["cash"] + sum(u * prices[s] for s, u in state["units"].items())
 
 
 def rebalance(state: dict, weights: dict[str, float], prices: dict[str, float], when: str) -> list[dict]:
     """Довести позиции до целевых весов по текущим ценам, комиссия с оборота."""
     value = portfolio_value(state, prices)
     trades = []
-    for s in SYMBOLS:
+    for s in weights:
         cur = state["units"][s] * prices[s]
         tgt = weights[s] * value
         delta = tgt - cur
@@ -79,9 +83,9 @@ def step(state: dict, dailies: dict, prices: dict, now: datetime) -> tuple[dict,
     return state, trades, row
 
 
-def load_state(dirp: Path, today: str) -> dict:
+def load_state(dirp: Path, today: str, symbols: list[str] = SYMBOLS) -> dict:
     p = dirp / "state.json"
-    return json.loads(p.read_text(encoding="utf-8")) if p.exists() else new_state(today)
+    return json.loads(p.read_text(encoding="utf-8")) if p.exists() else new_state(today, symbols)
 
 
 def save(dirp: Path, state: dict, trades: list, row: dict):

@@ -201,3 +201,13 @@ dialog::backdrop{background:rgb(5 9 18 / .55);backdrop-filter:blur(4px)}
 .yr{display:grid;grid-template-columns:44px 1fr 1fr;gap:8px;align-items:center;font-size:12.5px}
 .yr .bar{height:8px;border-radius:4px;position:relative;background:var(--neutral-bg)}
 .yr .bar b{position:absolute;top:0;height:100%;border-radius:4px}
+
+/* портфель B-43: сетка монет-чипов */
+.wide-top{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:12px}
+@media (max-width:640px){.wide-top{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:4px 9px 4px 5px;border-radius:99px;font:600 12px var(--mono);
+  border:1px solid var(--line);background:var(--surface-2);color:var(--ink-2)}
+.chip .d{width:8px;height:8px;border-radius:50%}
+.chip.in{border-color:color-mix(in srgb,var(--good) 45%,var(--line));background:var(--good-bg);color:var(--good)}
+.chip span.p{font-weight:400;color:var(--muted)}

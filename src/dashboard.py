@@ -55,6 +55,28 @@ def _series(s: pd.Series, digits=2) -> list:
     return [[pd.Timestamp(i).strftime("%Y-%m-%d"), round(float(v), digits)] for i, v in s.items()]
 
 
+def wide_portfolio() -> dict | None:
+    """Портфель B-43: состояние, капитал по дням, какие монеты сейчас выше EMA50 (по закрытым дням)."""
+    d = ROOT / "paper_wide"
+    if not (d / "state.json").exists():
+        return None
+    st = json.loads((d / "state.json").read_text(encoding="utf-8"))
+    eq = pd.read_csv(d / "equity.csv", parse_dates=["date"]) if (d / "equity.csv").exists() else pd.DataFrame()
+    value = float(eq["value"].iat[-1]) if len(eq) else trader.START_CAPITAL
+    coins = []
+    if (d / "closes.csv").exists():
+        c = pd.read_csv(d / "closes.csv", index_col=0, parse_dates=True)
+        ema = c.ewm(span=trader.EMA_N, adjust=False, min_periods=trader.EMA_N).mean()
+        dist = (c.iloc[-1] / ema.iloc[-1] - 1).dropna().sort_values(ascending=False)
+        coins = [{"coin": k, "dist50": float(v), "in": bool(v > 0)} for k, v in dist.items()]
+    return {"value": value, "chg": value / trader.START_CAPITAL - 1, "start": st["start"],
+            "cash": st["cash"] / value if value else 1.0, "n": len(st["units"]),
+            "in": sum(1 for x in coins if x["in"]), "coins": coins, "days": len(eq),
+            "next_reb": (pd.Timestamp(st["last_rebalance"]) + pd.Timedelta(days=trader.REBAL_D)).strftime("%d.%m.%Y")
+                        if st.get("last_rebalance") else "—",
+            "equity": _series(eq.set_index("date")["value"]) if len(eq) else []}
+
+
 def collect() -> dict:
     now = datetime.now(timezone.utc)
     dailies = load_dailies()
@@ -121,6 +143,7 @@ def collect() -> dict:
         "hist": {s[:-4]: {"close": _series(d["close"].iloc[-365:], 6),
                           "ema50": _series(radar._ema(d["close"], 50).iloc[-365:], 6),
                           "ema200": _series(radar._ema(d["close"], 200).iloc[-365:], 6)} for s, d in dailies.items()},
+        "wide": wide_portfolio(),
         "h010": json.loads((ROOT / "reports" / "H010_summary.json").read_text(encoding="utf-8"))
                 if (ROOT / "reports" / "H010_summary.json").exists() else None,
     }
