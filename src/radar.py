@@ -58,27 +58,51 @@ def regime(dailies: dict, table: pd.DataFrame) -> dict:
             "btc_vol30": vol_btc, "btc_vol_pctile": vol_p}
 
 
-def derivatives(symbols=("BTCUSDT", "ETHUSDT", "SOLUSDT")) -> dict:
-    """Funding и OI с Bybit. В облаке (США) Bybit может быть недоступен — тогда возвращаем None."""
+def _bybit(coins) -> dict | None:
     import requests
     out = {}
-    try:
-        for s in symbols:
-            t = requests.get("https://api.bybit.com/v5/market/tickers",
-                             params={"category": "linear", "symbol": s}, timeout=8).json()
-            oi = requests.get("https://api.bybit.com/v5/market/open-interest",
-                              params={"category": "linear", "symbol": s, "intervalTime": "1d", "limit": 8},
-                              timeout=8).json()
-            if t.get("retCode") != 0 or oi.get("retCode") != 0:
-                return None
-            x = t["result"]["list"][0]
-            ol = [float(v["openInterest"]) for v in oi["result"]["list"]]
-            out[s[:-4]] = {"funding": float(x["fundingRate"]),
-                           "funding_ann": float(x["fundingRate"]) * 3 * 365,
-                           "oi_chg7": ol[0] / ol[-1] - 1 if len(ol) >= 2 else None}
-        return out
-    except Exception:
-        return None
+    for c in coins:
+        s = c + "USDT"
+        t = requests.get("https://api.bybit.com/v5/market/tickers", params={"category": "linear", "symbol": s}, timeout=8).json()
+        oi = requests.get("https://api.bybit.com/v5/market/open-interest",
+                          params={"category": "linear", "symbol": s, "intervalTime": "1d", "limit": 8}, timeout=8).json()
+        if t.get("retCode") != 0 or oi.get("retCode") != 0:
+            return None
+        x = t["result"]["list"][0]
+        ol = [float(v["openInterest"]) for v in oi["result"]["list"]]
+        f8 = float(x["fundingRate"])
+        out[c] = {"funding_8h": f8, "funding_ann": f8 * 3 * 365,
+                  "oi_usd": float(x["openInterestValue"]),
+                  "oi_chg7": ol[0] / ol[-1] - 1 if len(ol) >= 2 else None}
+    return out
+
+
+def _hyperliquid(coins) -> dict | None:
+    """Hyperliquid (децентрализованная биржа): funding начисляется каждый час; история OI недоступна."""
+    import requests
+    meta, ctxs = requests.post("https://api.hyperliquid.xyz/info", json={"type": "metaAndAssetCtxs"}, timeout=10).json()
+    names = [u["name"] for u in meta["universe"]]
+    out = {}
+    for c in coins:
+        if c not in names:
+            continue
+        x = ctxs[names.index(c)]
+        fh = float(x["funding"])
+        out[c] = {"funding_8h": fh * 8, "funding_ann": fh * 24 * 365,
+                  "oi_usd": float(x["openInterest"]) * float(x["markPx"]), "oi_chg7": None}
+    return out or None
+
+
+def derivatives(coins=("BTC", "ETH", "SOL", "BNB", "XRP", "ADA", "LINK", "AVAX", "DOGE")) -> dict | None:
+    """Funding и OI. Сначала Bybit; если недоступен (облако в США), Hyperliquid."""
+    for name, fn in [("Bybit", _bybit), ("Hyperliquid", _hyperliquid)]:
+        try:
+            rows = fn(coins)
+            if rows:
+                return {"source": name, "rows": rows}
+        except Exception:
+            continue
+    return None
 
 
 def history_breadth(dailies: dict, days: int = 365) -> pd.Series:

@@ -1,9 +1,10 @@
-# Ежедневный paper trading в облаке: сделки виртуальные, ключей API нет.
+# Paper trading и дашборд в облаке: сделки виртуальные, ключей API нет.
+# Каждый час обновляются цены, радар и дашборд; шаг портфеля выполняется один раз в сутки (первый запуск после 00:00 UTC).
 name: daily-paper-trading
 
 on:
   schedule:
-    - cron: "20 0 * * *"   # 00:20 UTC, после закрытия дневной свечи
+    - cron: "7 * * * *"    # каждый час; первый запуск суток (00:07 UTC) делает шаг портфеля
   workflow_dispatch: {}
 
 permissions:
@@ -62,9 +63,16 @@ jobs:
         run: |
           git config user.name "paper-trading-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add paper/
-          git diff --cached --quiet || git commit -m "paper: $(date -u '+%Y-%m-%d')"
-          git push
+          # коммитим только когда изменился портфель (раз в сутки), чтобы не плодить ежечасные коммиты
+          git add paper/state.json paper/equity.csv
+          [ -f paper/trades.csv ] && git add paper/trades.csv
+          if git diff --cached --quiet; then
+            echo "Портфель не менялся, коммит не нужен"
+          else
+            git add paper/run.log
+            git commit -m "paper: $(date -u '+%Y-%m-%d')"
+            git push
+          fi
 
       - uses: actions/upload-pages-artifact@v3
         if: always()

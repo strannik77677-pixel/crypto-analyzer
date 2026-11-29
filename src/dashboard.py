@@ -10,6 +10,7 @@ import numpy as np
 import pandas as pd
 
 from src import radar
+from src.data import storage
 from src.paper import trader
 from src.paper.reconcile import load_dailies, compare, backtest_b
 
@@ -64,6 +65,15 @@ def collect() -> dict:
     trades = pd.read_csv(PAPER / "trades.csv") if (PAPER / "trades.csv").exists() else pd.DataFrame()
 
     table = radar.coin_table(dailies)
+    # live-слой: последняя закрытая часовая свеча против EMA50 по вчерашнему закрытию (предварительно)
+    live_t = None
+    for i, r in table.iterrows():
+        k = storage.load("klines_1h", r["symbol"])
+        lc, lt = float(k["close"].iat[-1]), k["event_time"].iat[-1] + pd.Timedelta(hours=1)
+        table.loc[i, "live"] = lc
+        table.loc[i, "live_dist"] = lc / r["ema50"] - 1
+        table.loc[i, "live_in"] = bool(lc > r["ema50"])
+        live_t = lt if live_t is None else min(live_t, lt)
     reg = radar.regime(dailies, table)
     value = float(eq["value"].iat[-1]) if len(eq) else trader.START_CAPITAL
     cmp_rows, worst = [], None
@@ -85,6 +95,7 @@ def collect() -> dict:
 
     return {
         "updated": now.strftime("%d.%m.%Y %H:%M"),
+        "live_time": live_t.strftime("%d.%m %H:%M") if live_t is not None else None,
         "run": last_run(),
         "kpi": {
             "value": value, "chg": value / trader.START_CAPITAL - 1,
@@ -261,8 +272,13 @@ function renderOverview() {
     const w = Math.min(50, Math.abs(c.dist50)/0.3*50);
     return `<div class="row"><span style="min-width:56px"><b>${esc(c.coin)}</b></span>
      <span style="flex:1;display:flex;align-items:center;gap:10px"><span class="meter" style="flex:1;position:relative;background:var(--neutral-bg)"><span style="position:absolute;left:50%;top:-2px;width:1px;height:12px;background:var(--muted)"></span><b style="position:absolute;left:${c.dist50>=0?50:50-w}%;width:${w}%;background:${css(c.in?'--good':'--neutral')}"></b></span></span>
-     <span class="num ${tone(c.dist50)}" style="min-width:64px;text-align:right">${fmtP(c.dist50)}</span>
+     <span class="num ${tone(c.dist50)}" style="min-width:64px;text-align:right">${fmtP(c.dist50)}<div class="sub" style="font-size:11px">сейчас ${fmtP(c.live_dist)}</div></span>
      <span class="badge ${c.in?'t-good':'t-neutral'}" style="min-width:74px;justify-content:center">${c.in?'в рынке':'кэш'}</span></div>`; }).join('');
+  const flips = D.coins.filter(c => c.live_in !== c.in);
+  $('#live').innerHTML = `<div class="row"><span>Цены на</span><span class="num">${esc(D.live_time||'—')} UTC</span></div>` +
+    (flips.length ? flips.map(c=>`<div class="row"><span><b>${esc(c.coin)}</b> ${c.live_in?'поднялась выше':'опустилась ниже'} EMA50</span><span class="badge ${c.live_in?'t-good':'t-warn'}">${c.live_in?'кандидат на вход':'кандидат на выход'}</span></div>`).join('')
+      : `<div class="row"><span>Внутри дня сигналы не меняются</span><span class="badge t-neutral">без изменений</span></div>`) +
+    `<div class="note">Предварительно: решение принимается только по закрытию дня (00:00 UTC) и исполняется в день ребаланса.</div>`;
   $('#trades').innerHTML = D.trades.length ? `<div class="scroll"><table><tr><th>Время</th><th>Монета</th><th>Действие</th><th>USDT</th><th>Цена</th><th>Комиссия</th></tr>${D.trades.map(t=>`<tr><td>${esc(t.time)}</td><td>${esc(t.symbol.replace('USDT',''))}</td><td class="${t.side=='BUY'?'c-good':'c-bad'}">${t.side=='BUY'?'Покупка':'Продажа'}</td><td class="num">${fmtN(t.usdt,0)}</td><td class="num">${fmtPrice(t.price)}</td><td class="num">${fmtN(t.fee,2)}</td></tr>`).join('')}</table></div>`
     : '<div class="empty">Сделок пока нет: все монеты ниже EMA50, портфель в кэше. Так и должно быть по правилу.</div>';
 }
@@ -280,20 +296,21 @@ function renderRadar() {
    <div class="note">Режим — описание, а не сигнал. Торгует только правило стратегии B.</div>`;
   lineChart($('#btc'), [{name:'BTC', data:D.btc.close, color:'--ink', width:1.6}, {name:'EMA50', data:D.btc.ema50, color:'--accent'}, {name:'EMA200', data:D.btc.ema200, color:'--warn', dash:true}], {unit:''});
   lineChart($('#breadth'), [{name:'Монет выше EMA50', data:D.breadth, color:'--accent', area:true}], {yfmt: v=>fmtN(v,0)+'%', unit:'%', ymin:0, ymax:100});
-  const cols = [['coin','Монета'],['spark','90 дней'],['close','Цена'],['ret7','7 дн'],['ret28','28 дн'],['rank28','Сила'],['dist50','От EMA50'],['to_signal','До сигнала'],['vol30','Вол-ть'],['dd_1y','От max года']];
+  const cols = [['coin','Монета'],['spark','90 дней'],['close','Цена'],['ret7','7 дн'],['ret28','28 дн'],['rank28','Сила'],['dist50','От EMA50'],['live_dist','Сейчас'],['to_signal','До сигнала'],['vol30','Вол-ть'],['dd_1y','От max года']];
   const rows = D.coins.slice().sort((a,b)=> (sortAsc?1:-1)*((a[sortKey]>b[sortKey])-(a[sortKey]<b[sortKey])));
   $('#coins').innerHTML = `<div class="scroll"><table><thead><tr>${cols.map(([k,n])=>k=='spark'?`<th>${n}</th>`:`<th data-k="${k}" tabindex="0" ${k==sortKey?`aria-sort="${sortAsc?'ascending':'descending'}"`:''}>${n}</th>`).join('')}</tr></thead><tbody>${rows.map(c=>`<tr>
      <td><b>${esc(c.coin)}</b></td><td>${spark(c.spark,c.spark_ema,c.in)}</td><td class="num">${fmtPrice(c.close)}</td>
      <td class="num ${tone(c.ret7)}">${fmtP(c.ret7)}</td><td class="num ${tone(c.ret28)}">${fmtP(c.ret28)}</td><td class="num">${c.rank28}</td>
-     <td class="num ${tone(c.dist50)}">${fmtP(c.dist50)}</td><td class="num">${c.in?'<span class="c-good">в рынке</span>':'+'+fmtN(c.to_signal*100,1)+'%'}</td>
+     <td class="num ${tone(c.dist50)}">${fmtP(c.dist50)}</td><td class="num ${tone(c.live_dist)}">${fmtP(c.live_dist)}</td><td class="num">${c.in?'<span class="c-good">в рынке</span>':'+'+fmtN(c.to_signal*100,1)+'%'}</td>
      <td class="num">${fmtP(c.vol30,0,false)}</td><td class="num ${tone(c.dd_1y)}">${fmtP(c.dd_1y,0)}</td></tr>`).join('')}</tbody></table></div>
    <div class="note">«До сигнала» — на сколько монета должна вырасти до EMA50 (приближённо: EMA тоже сдвигается). «Сила» — место по доходности за 28 дней. Нажми на заголовок, чтобы отсортировать.</div>`;
   document.querySelectorAll('#coins th[data-k]').forEach(th => { const go = () => { const k = th.dataset.k; sortAsc = sortKey===k ? !sortAsc : (k=='rank28'||k=='coin'); sortKey = k; renderRadar(); };
     th.addEventListener('click', go); th.addEventListener('keydown', e => { if (e.key==='Enter'||e.key===' ') { e.preventDefault(); go(); } }); });
   const dv = D.deriv;
-  $('#deriv').innerHTML = dv ? `<div class="scroll"><table><tr><th>Монета</th><th>Funding (8ч)</th><th>Funding, годовых</th><th>OI за 7 дней</th></tr>${Object.entries(dv).map(([c,x])=>`<tr><td><b>${esc(c)}</b></td><td class="num">${fmtP(x.funding,4)}</td><td class="num ${x.funding_ann>0.3?'c-warn':''}">${fmtP(x.funding_ann,1)}</td><td class="num ${tone(x.oi_chg7)}">${fmtP(x.oi_chg7)}</td></tr>`).join('')}</table></div>
-      <div class="note">Bybit, бессрочные USDT-контракты. Высокий funding и быстрый рост OI означают, что лонги перегреты. По нашим проверкам H001/H002 это не торговый сигнал, только фон.</div>`
-    : '<div class="empty">Данные Bybit сейчас недоступны (биржа ограничивает доступ из региона сервера).</div>';
+  const fmtUsd = x => x>=1e9 ? fmtN(x/1e9,2)+' млрд $' : fmtN(x/1e6,0)+' млн $';
+  $('#deriv').innerHTML = dv ? `<div class="scroll"><table><tr><th>Монета</th><th>Funding за 8ч</th><th>Funding, годовых</th><th>Открытый интерес</th><th>OI за 7 дней</th></tr>${Object.entries(dv.rows).map(([c,x])=>`<tr><td><b>${esc(c)}</b></td><td class="num ${tone(x.funding_8h)}">${fmtP(x.funding_8h,4)}</td><td class="num ${x.funding_ann>0.3?'c-warn':''}">${fmtP(x.funding_ann,1)}</td><td class="num">${fmtUsd(x.oi_usd)}</td><td class="num ${tone(x.oi_chg7)}">${x.oi_chg7==null?'—':fmtP(x.oi_chg7)}</td></tr>`).join('')}</table></div>
+      <div class="note">Источник: ${esc(dv.source)}${dv.source=='Hyperliquid'?' (Bybit недоступен из облака; funding начисляется каждый час, показан в пересчёте на 8 часов; истории OI нет)':''}. Высокий funding и быстрый рост OI означают перегрев лонгов. По проверкам H001/H002 это фон, а не торговый сигнал.</div>`
+    : '<div class="empty">Данные по деривативам сейчас недоступны.</div>';
 }
 
 /* ---------- исследования ---------- */
@@ -333,6 +350,7 @@ BODY = """<div class="wrap">
   <div class="card"><h2>Сигналы стратегии</h2><div id="signals"></div>
    <div class="note">Расстояние закрытия от EMA50. Монета в портфеле, если закрытие выше; веса меняются только в день ребаланса.</div></div>
  </div>
+ <div class="card"><h2>Внутри дня</h2><div id="live"></div></div>
  <div class="card"><h2>Последние сделки</h2><div id="trades"></div></div>
 </section>
 
