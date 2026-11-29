@@ -1,0 +1,76 @@
+# Ежедневный paper trading в облаке: сделки виртуальные, ключей API нет.
+name: daily-paper-trading
+
+on:
+  schedule:
+    - cron: "20 0 * * *"   # 00:20 UTC, после закрытия дневной свечи
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: daily
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    env:
+      BINANCE_SPOT_URL: https://data-api.binance.vision   # api.binance.com блокирует серверы в США
+      PYTHONIOENCODING: utf-8
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      - name: Tests
+        run: python -m pytest -q
+
+      - name: Paper trading step
+        run: |
+          mkdir -p paper
+          echo "===== $(date -u '+%Y-%m-%d %H:%M:%S') (cloud) / $(date -u '+%Y-%m-%d %H:%M') UTC =====" >> paper/run.log
+          set +e
+          python scripts/paper_trade.py 2>&1 | tee -a paper/run.log
+          code=${PIPESTATUS[0]}
+          echo "exit code: $code" >> paper/run.log
+          exit $code
+
+      - name: Build dashboard
+        if: always()
+        run: |
+          python scripts/build_dashboard.py
+          mkdir -p site
+          cp dashboard.html site/index.html
+          cp -r reports site/ 2>/dev/null || true
+          cp HYPOTHESES.md README.md site/
+
+      - name: Save paper state
+        if: always()
+        run: |
+          git config user.name "paper-trading-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add paper/
+          git diff --cached --quiet || git commit -m "paper: $(date -u '+%Y-%m-%d')"
+          git push
+
+      - uses: actions/upload-pages-artifact@v3
+        if: always()
+        with:
+          path: site
+
+      - id: deploy
+        if: always()
+        uses: actions/deploy-pages@v4

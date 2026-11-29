@@ -1,0 +1,8 @@
+.venv/
+data/
+__pycache__/
+.pytest_cache/
+publish/
+dashboard.html
+site/
+paper/dashboard.log

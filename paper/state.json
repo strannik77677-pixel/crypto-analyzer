@@ -1,0 +1,17 @@
+{
+ "start": "2026-11-29",
+ "last_run": "2026-11-29",
+ "last_rebalance": "2026-11-29",
+ "cash": 10000.0,
+ "units": {
+  "BTCUSDT": 0.0,
+  "ETHUSDT": 0.0,
+  "SOLUSDT": 0.0,
+  "BNBUSDT": 0.0,
+  "XRPUSDT": 0.0,
+  "ADAUSDT": 0.0,
+  "LINKUSDT": 0.0,
+  "AVAXUSDT": 0.0,
+  "DOGEUSDT": 0.0
+ }
+}

@@ -1,0 +1,113 @@
+[
+ {
+  "name": "klines_1h BTCUSDT",
+  "rows": 51794,
+  "from": "2021-01-01 00:00:00+00:00",
+  "to": "2026-11-29 15:00:00+00:00",
+  "duplicates": 0,
+  "missing": 14,
+  "missing_share": 0.00027,
+  "nan_values": 0,
+  "non_positive": 2,
+  "extreme_jumps": 0,
+  "ok": false
+ },
+ {
+  "name": "oi_1h BTCUSDT",
+  "rows": 51809,
+  "from": "2021-01-01 00:00:00+00:00",
+  "to": "2026-11-29 16:00:00+00:00",
+  "duplicates": 0,
+  "missing": 0,
+  "missing_share": 0.0,
+  "nan_values": 0,
+  "non_positive": 0,
+  "ok": true
+ },
+ {
+  "name": "funding BTCUSDT",
+  "rows": 6477,
+  "from": "2021-01-01 00:00:00.002000+00:00",
+  "to": "2026-11-29 16:00:00.002000+00:00",
+  "duplicates": 0,
+  "missing": 6192,
+  "missing_share": 0.956,
+  "nan_values": 0,
+  "non_positive": 0,
+  "ok": false
+ },
+ {
+  "name": "klines_1h ETHUSDT",
+  "rows": 51794,
+  "from": "2021-01-01 00:00:00+00:00",
+  "to": "2026-11-29 15:00:00+00:00",
+  "duplicates": 0,
+  "missing": 14,
+  "missing_share": 0.00027,
+  "nan_values": 0,
+  "non_positive": 2,
+  "extreme_jumps": 0,
+  "ok": false
+ },
+ {
+  "name": "oi_1h ETHUSDT",
+  "rows": 51809,
+  "from": "2021-01-01 00:00:00+00:00",
+  "to": "2026-11-29 16:00:00+00:00",
+  "duplicates": 0,
+  "missing": 0,
+  "missing_share": 0.0,
+  "nan_values": 0,
+  "non_positive": 0,
+  "ok": true
+ },
+ {
+  "name": "funding ETHUSDT",
+  "rows": 6477,
+  "from": "2021-01-01 00:00:00.002000+00:00",
+  "to": "2026-11-29 16:00:00.002000+00:00",
+  "duplicates": 0,
+  "missing": 6192,
+  "missing_share": 0.956,
+  "nan_values": 0,
+  "non_positive": 0,
+  "ok": false
+ },
+ {
+  "name": "klines_1h SOLUSDT",
+  "rows": 51794,
+  "from": "2021-01-01 00:00:00+00:00",
+  "to": "2026-11-29 15:00:00+00:00",
+  "duplicates": 0,
+  "missing": 14,
+  "missing_share": 0.00027,
+  "nan_values": 0,
+  "non_positive": 2,
+  "extreme_jumps": 0,
+  "ok": false
+ },
+ {
+  "name": "oi_1h SOLUSDT",
+  "rows": 47504,
+  "from": "2021-06-29 09:00:00+00:00",
+  "to": "2026-11-29 16:00:00+00:00",
+  "duplicates": 0,
+  "missing": 0,
+  "missing_share": 0.0,
+  "nan_values": 0,
+  "non_positive": 0,
+  "ok": true
+ },
+ {
+  "name": "funding SOLUSDT",
+  "rows": 6552,
+  "from": "2021-01-01 00:00:00.002000+00:00",
+  "to": "2026-11-29 16:00:00.002000+00:00",
+  "duplicates": 0,
+  "missing": 6192,
+  "missing_share": 0.956,
+  "nan_values": 0,
+  "non_positive": 0,
+  "ok": false
+ }
+]
