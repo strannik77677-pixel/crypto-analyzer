@@ -87,9 +87,23 @@ function gauge(frac, toneName) {
     ${ticks}<circle cx="${xv}" cy="${yv}" r="6" fill="${css('--surface')}" stroke="${col}" stroke-width="3"/></svg>`;
 }
 
+/* ---------- сигнал разворота ---------- */
+function renderReversal() {
+  const r = D.reversal, el = $('#reversal');
+  if (!r || !el) return;
+  const cls = ['c-muted', 'c-warn', 'c-good'][r.level], icn = ['dot', 'alert', 'bull'][r.level];
+  const steps = ['Нет', 'Признаки', 'Разворот'].map((t, i) =>
+    `<span class="badge ${i <= r.level && r.level ? (i === 2 ? 't-good' : 't-warn') : ''}" style="opacity:${i <= r.level ? 1 : .45}">${t}</span>`).join('');
+  el.innerHTML = `<div class="card-h"><span class="ico"><svg class="i"><use href="#i-trend-up"/></svg></span><h2>Сигнал разворота</h2><span class="right">по ${r.coins} монетам</span></div>
+    <div class="regime-name ${cls}" style="font-size:22px">${ic(icn)}${esc(r.name)}</div>
+    <p>${esc(r.text)}</p><div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0">${steps}</div>
+    <div class="note"><svg class="i"><use href="#i-alert"/></svg>Правило: дно — ширина ниже 30%; признаки — +20 п.п. за 10 дней; разворот — 50%+ три дня подряд. Это оповещение, а не прогноз: стратегия B сама входит по EMA50 монет.</div>`;
+}
+
 /* ---------- обзор ---------- */
 function renderOverview() {
   renderWide();
+  renderReversal();
   const k = D.kpi, r = D.run, g = D.regime, [rico, rcol] = REG[g.tone];
   $('#hero').innerHTML = `<div class="eyebrow">Режим рынка</div>
     <div class="regime-name ${rcol}">${ic(rico)}${esc(g.name)}</div><p>${esc(g.text)}</p>

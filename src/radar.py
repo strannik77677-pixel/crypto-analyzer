@@ -112,3 +112,33 @@ def history_breadth(dailies: dict, days: int = 365) -> pd.Series:
         cols[s] = (d["close"] > _ema(d["close"], EMA_FAST)).astype(float).where(_ema(d["close"], EMA_FAST).notna())
     b = pd.DataFrame(cols).dropna().mean(axis=1)
     return b.iloc[-days:]
+
+
+def breadth_from_closes(c: pd.DataFrame, days: int = 365) -> pd.Series:
+    """Ширина рынка по таблице дневных закрытий (монеты в колонках)."""
+    e = c.ewm(span=EMA_FAST, adjust=False, min_periods=EMA_FAST).mean()
+    b = (c > e).astype(float).where(e.notna()).mean(axis=1).dropna()
+    return b.iloc[-days:]
+
+
+def reversal(b: pd.Series, low=0.30, high=0.50, confirm=3, look=60, rise=0.20) -> dict:
+    """Сигнал разворота медвежьего рынка по ширине (только закрытые дни).
+    0 — нет; 1 — первые признаки: ширина выросла на 20 п.п. за 10 дней со дна < 30%;
+    2 — разворот: ширина ≥ 50% три дня подряд, а за последние 60 дней была < 30%."""
+    b = b.dropna()
+    if len(b) < 15:
+        return {"level": 0, "name": "Нет данных", "text": "Мало истории для сигнала.", "breadth": None, "chg10": None}
+    cur, chg = float(b.iat[-1]), float(b.iat[-1] - b.iat[-11])
+    was_low = bool((b.iloc[-look:] < low).any())
+    lvl = 0
+    if was_low and (b.iloc[-confirm:] >= high).all():
+        lvl = 2
+    elif was_low and chg >= rise and float(b.iloc[-11:].min()) < low:
+        lvl = 1
+    names = ["Сигнала нет", "Первые признаки", "Разворот"]
+    texts = [f"Ширина {cur:.0%}, за 10 дней {chg:+.0%}. Рынок пока не разворачивается.",
+             f"Ширина выросла на {chg:.0%} со дна до {cur:.0%}. Это ранний признак, часто ложный.",
+             f"Больше половины монет выше EMA50 уже {confirm} дня после дна. Похоже на смену режима."]
+    if not was_low and lvl == 0:
+        texts[0] = f"Ширина {cur:.0%}: рынок не был на дне последние {look} дней, сигнал не применим."
+    return {"level": lvl, "name": names[lvl], "text": texts[lvl], "breadth": cur, "chg10": chg}

@@ -165,3 +165,15 @@ def test_three_screens_gap_and_macd_exit():
     tr = simulate(x, "T", p)
     assert tr[0]["entry"] == 102              # открылся выше buy-stop -> вход по open
     assert tr[0]["exit"] == 106 and tr[0]["reason"] == "macd_exit"
+
+
+def test_reversal_levels():
+    import pandas as pd
+    from src.radar import reversal
+    idx = pd.date_range("2026-01-01", periods=40, tz="UTC")
+    flat = pd.Series([0.2] * 40, idx)
+    assert reversal(flat)["level"] == 0
+    rising = pd.Series([0.1] * 30 + [0.15, 0.2, 0.25, 0.3, 0.35, 0.38, 0.4, 0.42, 0.44, 0.45], idx)
+    assert reversal(rising)["level"] == 1
+    turned = pd.Series([0.1] * 30 + [0.2, 0.3, 0.4, 0.45, 0.48, 0.49, 0.49, 0.55, 0.6, 0.62], idx)
+    assert reversal(turned)["level"] == 2

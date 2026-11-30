@@ -77,6 +77,20 @@ def wide_portfolio() -> dict | None:
             "equity": _series(eq.set_index("date")["value"]) if len(eq) else []}
 
 
+def reversal_signal(dailies) -> dict:
+    """Сигнал разворота: по 43 монетам, если есть их закрытия, иначе по 9."""
+    p = ROOT / "paper_wide" / "closes.csv"
+    if p.exists():
+        c = pd.read_csv(p, index_col=0, parse_dates=True)
+        b, n = radar.breadth_from_closes(c), c.shape[1]
+    else:
+        b, n = radar.history_breadth(dailies), len(dailies)
+    r = radar.reversal(b)
+    r["coins"] = n
+    r["hist"] = _series(b.iloc[-90:] * 100, 0)
+    return r
+
+
 def collect() -> dict:
     now = datetime.now(timezone.utc)
     dailies = load_dailies()
@@ -144,6 +158,7 @@ def collect() -> dict:
                           "ema50": _series(radar._ema(d["close"], 50).iloc[-365:], 6),
                           "ema200": _series(radar._ema(d["close"], 200).iloc[-365:], 6)} for s, d in dailies.items()},
         "wide": wide_portfolio(),
+        "reversal": reversal_signal(dailies),
         "h010": json.loads((ROOT / "reports" / "H010_summary.json").read_text(encoding="utf-8"))
                 if (ROOT / "reports" / "H010_summary.json").exists() else None,
     }
