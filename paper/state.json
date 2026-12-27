@@ -1,7 +1,7 @@
 {
  "start": "2026-11-29",
- "last_run": "2026-12-26",
- "last_rebalance": "2026-12-20",
+ "last_run": "2026-12-27",
+ "last_rebalance": "2026-12-27",
  "cash": 10000.0,
  "units": {
   "BTCUSDT": 0.0,
